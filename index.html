@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jeux de piste</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: carnet de moniteur, direct, pratique, lisible au soleil
    IDEA: le panneau de piste — chaque étape a sa couleur de piste (vert, bleu, rouge, noir)
    PICTURE: la liste de jeux elle-même, filtrée par étape, en haut
-   COLOUR and TYPE: blanc neige, encre bleu nuit, couleurs de piste en aplats ; Barlow Condensed + Barlow
+   COLOUR and TYPE: couleurs de G'lys (rouge #e20613, gris #4d4d4d, blanc), touches d'Aqua Splash (Pantone 2027, #85ced1) ; couleurs de piste en aplats ; Raleway seule
    LAYOUT: barre d'étapes défilante, recherche, cartes dépliables en une colonne */
-:root{color-scheme:light dark;--bg:light-dark(#f7f9fb,#0d1420);--card:light-dark(#fff,#162133);--ink:light-dark(#0f1a2b,#e9eef5);--mute:light-dark(#5a6678,#9aa7b8);--line:light-dark(#dde3ea,#26344a);--g:#1a9a4a;--b:#1d5fbf;--r:#d7262e;--k:light-dark(#111,#e9eef5);--acc:#ffb400}
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f2,#1f1f1f);--card:light-dark(#fff,#2b2b2b);--ink:light-dark(#4d4d4d,#ededed);--mute:light-dark(#6b6b6b,#a7a7a7);--line:light-dark(#dadada,#3d3d3d);--g:#1a9a4a;--b:#1d5fbf;--r:#e20613;--k:light-dark(#111,#ededed);--acc:#e20613;--aqua:#85ced1;--aqua-bg:light-dark(#e3f4f5,#1f3a3b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Raleway,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Raleway,system-ui,sans-serif;line-height:1.15;margin:0;text-wrap:balance}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -25,7 +25,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <body>
 
 <style>
-.top{background:var(--b);color:#fff;padding:22px max(5vw,16px) 18px}
+.top{background:var(--acc);color:#fff;padding:22px max(5vw,16px) 18px}
 .top h1{font-size:clamp(32px,6vw,48px);font-weight:800}
 .top p{margin:6px 0 0;max-width:60ch;opacity:.9}
 .tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
@@ -36,8 +36,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dot.k{border-radius:2px;transform:rotate(45deg);width:12px;height:12px}
 .row{display:flex;gap:8px;margin-top:10px}
 .row input{flex:1;font-size:16px;min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.row input:focus{border-color:var(--aqua)}
 .fav{min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;white-space:nowrap}
-.fav[aria-pressed=true]{border-color:var(--acc);background:var(--acc);color:#111}
+.fav[aria-pressed=true]{border-color:var(--acc);background:var(--acc);color:#fff}
 </style>
 <header class="top">
   <h1>Jeux de piste</h1>
@@ -56,17 +57,18 @@ main{max-width:860px;margin:0 auto;padding:18px max(5vw,16px) 40px}
 .stage{margin:26px 0 10px;display:flex;align-items:center;gap:12px}
 .stage:first-child{margin-top:6px}
 .stage .bar{width:8px;align-self:stretch;border-radius:4px}
-.stage h2{font-size:28px;font-weight:800}
-.stage small{display:block;color:var(--mute);font-size:14px;font-family:Barlow,sans-serif}
-.tips{background:var(--card);border:1px solid var(--line);border-left-width:6px;border-radius:12px;padding:10px 14px;margin:0 0 10px}
-.tips b{font-size:14px}
+.stage h2{font-size:26px;font-weight:800}
+.stage small{display:block;color:var(--mute);font-size:14px;font-family:Raleway,sans-serif}
+.tips{background:#4d4d4d;color:#fff;border:1px solid #4d4d4d;border-left-width:6px;border-radius:12px;padding:10px 14px;margin:0 0 10px}
+.tips b{font-family:Raleway,system-ui,sans-serif;font-size:18px;font-weight:800;color:var(--aqua)}
 .tips ul{margin:4px 0 0;padding-left:18px}
 .tips li{margin:2px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:8px 0;overflow:hidden}
+.card[open]{border-color:var(--aqua);box-shadow:inset 4px 0 0 var(--aqua)}
 .card summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 12px 10px 16px;cursor:pointer}
 .card summary::-webkit-details-marker{display:none}
-.card h3{font-size:22px;font-weight:600;flex:1}
-.tag{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.card h3{font-size:19px;font-weight:700;flex:1}
+.tag{font-size:13px;color:var(--ink);background:var(--aqua-bg);border:1px solid var(--aqua);border-radius:999px;padding:1px 8px;white-space:nowrap}
 .star{width:44px;height:44px;flex:none;border:0;background:none;font-size:24px;color:var(--mute);border-radius:10px}
 .star[aria-pressed=true]{color:var(--acc)}
 .body{padding:0 16px 16px;border-top:1px solid var(--line)}

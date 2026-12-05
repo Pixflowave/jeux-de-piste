@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jeux de piste</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: carnet de moniteur, direct, pratique, lisible au soleil
+   IDEA: le panneau de piste — chaque étape a sa couleur de piste (vert, bleu, rouge, noir)
+   PICTURE: la liste de jeux elle-même, filtrée par étape, en haut
+   COLOUR and TYPE: blanc neige, encre bleu nuit, couleurs de piste en aplats ; Barlow Condensed + Barlow
+   LAYOUT: barre d'étapes défilante, recherche, cartes dépliables en une colonne */
+:root{color-scheme:light dark;--bg:light-dark(#f7f9fb,#0d1420);--card:light-dark(#fff,#162133);--ink:light-dark(#0f1a2b,#e9eef5);--mute:light-dark(#5a6678,#9aa7b8);--line:light-dark(#dde3ea,#26344a);--g:#1a9a4a;--b:#1d5fbf;--r:#d7262e;--k:light-dark(#111,#e9eef5);--acc:#ffb400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--b);color:#fff;padding:22px max(5vw,16px) 18px}
+.top h1{font-size:clamp(32px,6vw,48px);font-weight:800}
+.top p{margin:6px 0 0;max-width:60ch;opacity:.9}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.chip{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:999px;background:var(--card);font-weight:600;white-space:nowrap}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.dot{width:14px;height:14px;flex:none;border-radius:50%}
+.dot.k{border-radius:2px;transform:rotate(45deg);width:12px;height:12px}
+.row{display:flex;gap:8px;margin-top:10px}
+.row input{flex:1;font-size:16px;min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.fav{min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;white-space:nowrap}
+.fav[aria-pressed=true]{border-color:var(--acc);background:var(--acc);color:#111}
+</style>
+<header class="top">
+  <h1>Jeux de piste</h1>
+  <p>Les exercices et jeux de la fiche des moniteurs, classés par étape, du chasse-neige au carving.</p>
+</header>
+<nav class="tools" aria-label="Filtres">
+  <div class="chips" id="chips"></div>
+  <div class="row">
+    <input id="q" type="search" placeholder="Chercher un jeu (ex. feuille morte, bâtons…)" aria-label="Chercher un jeu">
+    <button class="fav" id="favBtn" aria-pressed="false">★ Ma séance <span id="favN"></span></button>
+  </div>
+</nav>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:18px max(5vw,16px) 40px}
+.stage{margin:26px 0 10px;display:flex;align-items:center;gap:12px}
+.stage:first-child{margin-top:6px}
+.stage .bar{width:8px;align-self:stretch;border-radius:4px}
+.stage h2{font-size:28px;font-weight:800}
+.stage small{display:block;color:var(--mute);font-size:14px;font-family:Barlow,sans-serif}
+.tips{background:var(--card);border:1px solid var(--line);border-left-width:6px;border-radius:12px;padding:10px 14px;margin:0 0 10px}
+.tips b{font-size:14px}
+.tips ul{margin:4px 0 0;padding-left:18px}
+.tips li{margin:2px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:8px 0;overflow:hidden}
+.card summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 12px 10px 16px;cursor:pointer}
+.card summary::-webkit-details-marker{display:none}
+.card h3{font-size:22px;font-weight:600;flex:1}
+.tag{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.star{width:44px;height:44px;flex:none;border:0;background:none;font-size:24px;color:var(--mute);border-radius:10px}
+.star[aria-pressed=true]{color:var(--acc)}
+.body{padding:0 16px 16px;border-top:1px solid var(--line)}
+.body dt{font-weight:600;margin-top:12px;font-size:14px;color:var(--mute)}
+.body dd{margin:2px 0 0}
+.empty{text-align:center;color:var(--mute);padding:40px 0}
+footer{max-width:860px;margin:0 auto;padding:0 max(5vw,16px) 40px;color:var(--mute);font-size:14px}
+</style>
+<main id="list"><p class="empty">Chargement…</p></main>
+<footer>
+  <p>Contenu tiré de la fiche « idées de cours » des moniteurs. Les déroulés ont été complétés pour l'appli : ceux marqués « à confirmer » sont une interprétation et doivent être validés par un moniteur. Chaque école a ses variantes.</p>
+</footer>
+
+<script>
+{
+const S=[
+ {id:'echauffement',n:'Échauffement',sub:'Mettre le groupe en route et apprendre les prénoms',c:'var(--g)'},
+ {id:'chasse-neige',n:'Chasse-neige tournant',sub:'Premiers virages et freinage',c:'var(--g)'},
+ {id:'traversee',n:'Virage chasse-neige et traversée',sub:'Réduire la « pizza »',c:'var(--b)'},
+ {id:'parallele',n:'Ski parallèle',sub:'Début piste rouge',c:'var(--r)'},
+ {id:'virage-court',n:'Virage court et saut',sub:'Rythme et contrôle de la vitesse',c:'var(--r)'},
+ {id:'carving',n:'Virage carving',sub:'Prise de carres, sans dérapage',c:'var(--k)',k:1}
+];
+const T={
+ 'chasse-neige':['Aller de la pente la plus facile à la plus difficile pour leur niveau.','Ils regardent toujours le moniteur : exagérer la rotation et donner des repères visuels.'],
+ 'parallele':['Sur une pente pas trop dure, faire ouvrir les chaussures pour sentir le travail des genoux et des chevilles.','Mettre les enfants devant et rester derrière : on les voit mieux et ils tournent sans copier.'],
+ 'virage-court':['Pourquoi : régler sa vitesse dans les grandes pentes et tourner quand il y a du monde.','Dynamique et rythme, épaules face à la pente.','Marquer chaque virage avec le bâton, sans forcément le planter.'],
+ 'carving':['Pas de dérapage : si la neige gicle sur le côté, ce n\'est pas acquis.','Skis écartés, corps gainé, « fort sur ses skis ».']
+};
+const G=[
+ ['echauffement','Journée du skieur','Échauffer tout le corps en mimant.','Le moniteur raconte la journée d\'un skieur (se lever, mettre les chaussures, porter les skis, monter au télésiège…) et le groupe mime chaque geste.',1],
+ ['echauffement','Ronde des bâtons','Réactivité, mise en route.','En cercle, chacun tient un bâton planté debout. Au signal, on lâche son bâton et on rattrape celui du voisin avant qu\'il tombe. Variantes : changer de sens, par deux.',1],
+ ['echauffement','Course de chevaux','Réveiller jambes et bras en s\'amusant.','Le moniteur raconte une course de chevaux ; le groupe mime : taper sur les cuisses pour le galop, sauter pour les obstacles, se pencher dans les virages.',1],
+ ['echauffement','Un, deux, trois, soleil','Contrôle et arrêt.','Le jeu classique, adapté sur une pente très douce : on avance en glissant, on s\'immobilise quand le moniteur se retourne.'],
+ ['echauffement','Estafette','Esprit d\'équipe, déplacements à ski.','Former des équipes ; bâtons et skis déposés à un endroit choisi par le moniteur. À tour de rôle, chaque enfant fait le parcours, puis passe le relais.'],
+ ['echauffement','Mouchoir','Réactivité, déplacements.','Deux équipes numérotées face à face, le moniteur au milieu tient le mouchoir. Il appelle un numéro : les deux joueurs courent l\'attraper et le ramener dans leur camp.'],
+ ['echauffement','Duo en bâton','Équilibre et gainage.','Par deux, face à face, on tient les bâtons entre les deux. On pousse, on tire, on s\'accroupit ensemble sans perdre l\'équilibre.',1],
+ ['echauffement','La planche qui fait tomber qui','Équilibre.','Déroulé à préciser avec les moniteurs.',1],
+ ['echauffement','Escrime','Équilibre, appuis, réactivité.','Par deux : essayer de toucher le genou de l\'autre avec la main tout en protégeant les siens.',1],
+ ['echauffement','Parapente','Équilibre et position du haut du corps.','Bras écartés comme une voile, on se penche à droite et à gauche en gardant l\'équilibre sur les skis.',1],
+ ['echauffement','Prénom et lancer de gant','Apprendre les prénoms.','En cercle : on dit le prénom de quelqu\'un et on lui lance le gant. Il fait de même avec un autre.'],
+ ['chasse-neige','Feux de signalisation','Vérifier qu\'ils freinent vraiment, même sur une pente plus dure.','Vert : on glisse. Orange : on ralentit en chasse-neige. Rouge : on s\'arrête.'],
+ ['chasse-neige','Exercice talus','Tourner sur commande.','Le moniteur montre avec la main s\'il faut aller à droite ou à gauche ; les élèves tournent du bon côté.'],
+ ['chasse-neige','Petit slalom','Enchaîner les virages.','Poser quelques piquets ou repères espacés et larges.'],
+ ['chasse-neige','Aide aux bâtons','Rassurer et guider.','Le moniteur, en arrière (ou devant), tend les bâtons ou les mains à l\'élève pour l\'accompagner dans le virage.'],
+ ['chasse-neige','Salade de fruits avec piquets','Tourner autour de repères.','Déroulé à préciser avec les moniteurs.',1],
+ ['chasse-neige','Basket','Position et regard.','Déroulé à préciser avec les moniteurs. Revient aussi au début du ski parallèle.',1],
+ ['chasse-neige','Volant de camion de pompier','Engager la rotation.','On tourne un volant imaginaire. Le mouvement vient du haut du corps, pas seulement des mains.'],
+ ['chasse-neige','Slalom humain','Tourner autour d\'obstacles.','Les élèves se placent en file et servent de piquets ; le dernier descend en slalom entre eux, puis se place devant.',1],
+ ['chasse-neige','Élève moniteur','Comprendre en montrant.','Par deux : un élève devient moniteur et montre le chemin, puis on inverse.'],
+ ['chasse-neige','Lucky Luke et les Daltons','Garder le haut du corps face à la pente.','On « tire » sur les Daltons en bas de la pente avec le bras ou le bâton tendu vers la vallée.',1],
+ ['traversee','Frite et pizza','Passer du chasse-neige aux skis parallèles.','Frite : skis parallèles. Pizza : chasse-neige. Le but est de faire le moins de pizza possible.'],
+ ['traversee','Phase frite','Prendre de l\'aisance en traversée.','Pendant la traversée en frite : petits sauts, lever un ski puis l\'autre, s\'accroupir.'],
+ ['parallele','Délester le ski','Mettre le poids sur le ski extérieur.','Dans le virage, alléger ou soulever le ski intérieur.'],
+ ['parallele','Le nain et le géant','Flexion et extension.','Se faire tout petit, puis tout grand, pendant la descente ou dans le virage.'],
+ ['parallele','La banane','Finir le virage skis parallèles.','On part droit dans la pente et on remonte la piste en arc jusqu\'à s\'arrêter.'],
+ ['parallele','Descente découpée','Arrêt parallèle.','Descendre en ligne droite et s\'arrêter skis parallèles, en travers de la pente.'],
+ ['parallele','Stop !','Arrêt d\'urgence en dérapant.','Le moniteur dit « stop » : tout le monde s\'arrête immédiatement.'],
+ ['parallele','Duel d\'arrêts','Arrêt face à la pente.','Par deux : partir face à la pente et s\'arrêter. Le plus rapide à s\'arrêter gagne, ou celui qui en fait le plus.'],
+ ['parallele','Feuille morte','Doser les carres.','En dérapage latéral, glisser alternativement vers l\'avant et vers l\'arrière, comme une feuille qui tombe.'],
+ ['parallele','Dérapage à deux, 1-2-3 stop','Contrôle du dérapage.','Les élèves descendent deux par deux en dérapage, l\'un devant l\'autre. Au « 1-2-3 stop », le premier arrêté gagne.'],
+ ['virage-court','Saut sur bosse','Absorber.','En haut de la bosse on est grand, puis on amortit la réception.'],
+ ['virage-court','Entonnoir','Réduire la largeur des virages.','Un couloir qui se resserre : les virages deviennent de plus en plus courts.',1],
+ ['virage-court','Bâton, stop, puis les deux','Construire le virage court.','D\'abord le planté de bâton seul, puis le virage stop, enfin combiner les deux.'],
+ ['virage-court','Deux trampolines','Dynamique, élévation, rythme.','Imaginer un trampoline à gauche et un à droite : gauche, droite, gauche, droite.'],
+ ['virage-court','Couloir','Virages serrés.','Un couloir à ne pas dépasser.'],
+ ['virage-court','Concours de virages','Rythme.','Qui fait le plus de virages sur une portion donnée.'],
+ ['virage-court','Ski synchro','Rythme et observation.','Par deux ou en file, faire les virages en même temps que le partenaire.'],
+ ['virage-court','Bâtons attachés','Freiner avec un virage stop.','Deux bâtons tenus à deux : un élève face à la pente, l\'autre en switch (à reculons). Celui face à la pente fait un virage stop pour faire freiner l\'autre.'],
+ ['virage-court','Bâtons sur les poignets','Position des bras.','Déroulé à préciser avec les moniteurs.',1],
+ ['virage-court','Bâtons télévision','Épaules face à la pente.','Tenir les bâtons à l\'horizontale devant soi comme un écran : la pente doit rester dans la « télé » pendant les virages.',1],
+ ['carving','Rails de chemin de fer','Tracer sans déraper.','Les skis sont des rails : on ne sort pas des rails ni de la trace du moniteur. Corps gainé, fort sur ses skis.'],
+ ['carving','Prise de carres en duo','Sentir la prise de carres.','À deux, on tient les bâtons parallèles. Celui du haut tire, celui du bas le retient pendant le virage.']
+].map(([s,n,o,d,c],i)=>({s,n,o,d,c:!!c,id:s+'-'+i}));
+
+const $=x=>document.getElementById(x);
+let stage='all',q='',onlyFav=false,fav=new Set();
+try{fav=new Set(JSON.parse(localStorage.getItem('jdp-fav')||'[]'))}catch(e){}
+const save=()=>{try{localStorage.setItem('jdp-fav',JSON.stringify([...fav]))}catch(e){}};
+const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+
+function chips(){
+  $('chips').innerHTML=[{id:'all',n:'Tout'},...S].map(s=>`<button class="chip" data-s="${s.id}" aria-pressed="${stage===s.id}">${s.c?`<span class="dot${s.k?' k':''}" style="background:${s.c}"></span>`:''}${s.n}</button>`).join('');
+}
+function render(){
+  const nq=norm(q);
+  const list=G.filter(g=>(stage==='all'||g.s===stage)&&(!onlyFav||fav.has(g.n))&&(!nq||norm(g.n+' '+g.o+' '+g.d).includes(nq)));
+  $('favN').textContent=fav.size?'('+fav.size+')':'';
+  if(!list.length){$('list').innerHTML=`<p class="empty">${onlyFav?'Aucun jeu dans ta séance. Touche ★ sur un jeu pour l\'ajouter.':'Aucun jeu trouvé.'}</p>`;return}
+  $('list').innerHTML=S.filter(s=>list.some(g=>g.s===s.id)).map(s=>{
+    const gs=list.filter(g=>g.s===s.id);
+    const tips=T[s.id]&&!onlyFav&&!nq?`<div class="tips" style="border-left-color:${s.c}"><b>À retenir</b><ul>${T[s.id].map(t=>`<li>${t}</li>`).join('')}</ul></div>`:'';
+    return `<section><div class="stage"><span class="bar" style="background:${s.c}"></span><div><h2>${s.n}</h2><small>${s.sub}</small></div></div>${tips}${gs.map(g=>`<details class="card"><summary><h3>${g.n}</h3>${g.c?'<span class="tag">à confirmer</span>':''}<button class="star" data-f="${g.n}" aria-pressed="${fav.has(g.n)}" aria-label="Ajouter à ma séance">★</button></summary><dl class="body"><dt>Objectif</dt><dd>${g.o}</dd><dt>Déroulé</dt><dd>${g.d}</dd></dl></details>`).join('')}</section>`;
+  }).join('');
+}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;stage=b.dataset.s;chips();render();});
+$('q').addEventListener('input',e=>{q=e.target.value;render();});
+$('favBtn').addEventListener('click',()=>{onlyFav=!onlyFav;$('favBtn').setAttribute('aria-pressed',onlyFav);render();});
+$('list').addEventListener('click',e=>{const b=e.target.closest('.star');if(!b)return;e.preventDefault();const n=b.dataset.f;fav.has(n)?fav.delete(n):fav.add(n);save();render();});
+chips();render();
+}
+</script>
+</body>
+</html>

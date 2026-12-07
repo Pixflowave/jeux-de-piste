@@ -80,10 +80,18 @@ footer{max-width:860px;margin:0 auto;padding:0 max(5vw,16px) 40px;color:var(--mu
 <main id="list"><p class="empty">Chargement…</p></main>
 <footer>
   <p>Contenu tiré de la fiche « idées de cours » des moniteurs. Les déroulés ont été complétés pour l'appli : ceux marqués « à confirmer » sont une interprétation et doivent être validés par un moniteur. Chaque école a ses variantes.</p>
+  <p id="etat"></p>
 </footer>
 
 <script>
 {
+/* Tableur Google des moniteurs : Fichier > Partager > Publier sur le Web,
+   choisir l'onglet, format « Valeurs séparées par des virgules (.csv) », et coller le lien ici.
+   Laisser vide ('') pour n'utiliser que les jeux écrits plus bas (tableau G). */
+const TABLEUR={
+ jeux:'https://docs.google.com/spreadsheets/d/e/2PACX-1vScKVLc3FcP1Z9ErEiuWpE9JJeAzv7iSL6qKW_8ou8m2xYvh9AkSALiSiokAJ82JSSslHAHLus_ggel/pub?gid=103504382&single=true&output=csv',
+ retenir:'https://docs.google.com/spreadsheets/d/e/2PACX-1vScKVLc3FcP1Z9ErEiuWpE9JJeAzv7iSL6qKW_8ou8m2xYvh9AkSALiSiokAJ82JSSslHAHLus_ggel/pub?gid=1003117122&single=true&output=csv'
+};
 const S=[
  {id:'echauffement',n:'Échauffement',sub:'Mettre le groupe en route et apprendre les prénoms',c:'var(--g)'},
  {id:'chasse-neige',n:'Chasse-neige tournant',sub:'Premiers virages et freinage',c:'var(--g)'},
@@ -92,13 +100,13 @@ const S=[
  {id:'virage-court',n:'Virage court et saut',sub:'Rythme et contrôle de la vitesse',c:'var(--r)'},
  {id:'carving',n:'Virage carving',sub:'Prise de carres, sans dérapage',c:'var(--k)',k:1}
 ];
-const T={
+let T={
  'chasse-neige':['Aller de la pente la plus facile à la plus difficile pour leur niveau.','Ils regardent toujours le moniteur : exagérer la rotation et donner des repères visuels.'],
  'parallele':['Sur une pente pas trop dure, faire ouvrir les chaussures pour sentir le travail des genoux et des chevilles.','Mettre les enfants devant et rester derrière : on les voit mieux et ils tournent sans copier.'],
  'virage-court':['Pourquoi : régler sa vitesse dans les grandes pentes et tourner quand il y a du monde.','Dynamique et rythme, épaules face à la pente.','Marquer chaque virage avec le bâton, sans forcément le planter.'],
  'carving':['Pas de dérapage : si la neige gicle sur le côté, ce n\'est pas acquis.','Skis écartés, corps gainé, « fort sur ses skis ».']
 };
-const G=[
+let G=[
  ['echauffement','Journée du skieur','Échauffer tout le corps en mimant.','Le moniteur raconte la journée d\'un skieur (se lever, mettre les chaussures, porter les skis, monter au télésiège…) et le groupe mime chaque geste.',1],
  ['echauffement','Ronde des bâtons','Réactivité, mise en route.','En cercle, chacun tient un bâton planté debout. Au signal, on lâche son bâton et on rattrape celui du voisin avant qu\'il tombe. Variantes : changer de sens, par deux.',1],
  ['echauffement','Course de chevaux','Réveiller jambes et bras en s\'amusant.','Le moniteur raconte une course de chevaux ; le groupe mime : taper sur les cuisses pour le galop, sauter pour les obstacles, se pencher dans les virages.',1],
@@ -142,16 +150,60 @@ const G=[
  ['virage-court','Bâtons télévision','Épaules face à la pente.','Tenir les bâtons à l\'horizontale devant soi comme un écran : la pente doit rester dans la « télé » pendant les virages.',1],
  ['carving','Rails de chemin de fer','Tracer sans déraper.','Les skis sont des rails : on ne sort pas des rails ni de la trace du moniteur. Corps gainé, fort sur ses skis.'],
  ['carving','Prise de carres en duo','Sentir la prise de carres.','À deux, on tient les bâtons parallèles. Celui du haut tire, celui du bas le retient pendant le virage.']
-].map(([s,n,o,d,c],i)=>({s,n,o,d,c:!!c,id:s+'-'+i}));
+].map(([s,n,o,d,c])=>({s,n,o,d,c:!!c}));
+S.push({id:'autres',n:'Autres',sub:'Étape non reconnue dans le tableur',c:'var(--mute)'});
 
 const $=x=>document.getElementById(x);
 let stage='all',q='',onlyFav=false,fav=new Set();
 try{fav=new Set(JSON.parse(localStorage.getItem('jdp-fav')||'[]'))}catch(e){}
 const save=()=>{try{localStorage.setItem('jdp-fav',JSON.stringify([...fav]))}catch(e){}};
 const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+// Lecture du tableur (CSV publié). Lignes vides ignorées, première ligne = titres.
+function csv(t){
+  const rows=[];let r=[],f='',i=0,inq=false;
+  for(;i<t.length;i++){const ch=t[i];
+    if(inq){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else inq=false}else f+=ch}
+    else if(ch=='"')inq=true;else if(ch==',')r.push(f),f='';
+    else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;r.push(f);rows.push(r);r=[];f=''}
+    else f+=ch}
+  if(f||r.length){r.push(f);rows.push(r)}
+  return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(x=>x)).slice(1);
+}
+const etape=x=>{const k=norm(x);return (S.find(s=>norm(s.n)===k||s.id===k)||{id:'autres'}).id};
+async function lire(url){
+  const r=await fetch(url,{cache:'no-store'});
+  if(!r.ok)throw new Error(r.status);
+  const t=await r.text();
+  if(/^\s*</.test(t))throw new Error('pas un CSV');
+  return csv(t);
+}
+async function charger(){
+  if(!TABLEUR.jeux)return;
+  try{
+    const [j,a]=await Promise.all([lire(TABLEUR.jeux),TABLEUR.retenir?lire(TABLEUR.retenir).catch(e=>(console.warn('Onglet À retenir illisible :',e),null)):null]);
+    const g=j.filter(r=>r[1]).map(([s,n,o='',d='',c=''])=>({s:etape(s),n,o,d,c:/^(oui|x|vrai|true|1)$/i.test(c)}));
+    if(!g.length)throw new Error('tableur vide');
+    let t=T;
+    if(a&&a.some(r=>r[1])){t={};a.filter(r=>r[1]).forEach(([s,x])=>{s=etape(s);(t[s]=t[s]||[]).push(x)})}
+    G=g;T=t;
+    const quand=new Date().toISOString();
+    try{localStorage.setItem('jdp-data',JSON.stringify({G,T,quand}))}catch(e){}
+    etat('Jeux à jour depuis le tableur des moniteurs.');
+    chips();render();
+  }catch(e){
+    console.warn('Tableur illisible :',e);
+    const c=lu&&lu.quand?' (copie du '+new Date(lu.quand).toLocaleDateString('fr-FR')+')':'';
+    etat('Tableur injoignable : jeux affichés'+(lu?' depuis la dernière copie'+c:' depuis la version intégrée')+'.');
+  }
+}
+const etat=t=>{$('etat').textContent=t};
+let lu=null;
+try{lu=JSON.parse(localStorage.getItem('jdp-data')||'null');if(lu&&lu.G&&lu.G.length){G=lu.G;T=lu.T||T}}catch(e){lu=null}
 
 function chips(){
-  $('chips').innerHTML=[{id:'all',n:'Tout'},...S].map(s=>`<button class="chip" data-s="${s.id}" aria-pressed="${stage===s.id}">${s.c?`<span class="dot${s.k?' k':''}" style="background:${s.c}"></span>`:''}${s.n}</button>`).join('');
+  $('chips').innerHTML=[{id:'all',n:'Tout'},...S.filter(s=>s.id!=='autres'||G.some(g=>g.s==='autres'))].map(s=>`<button class="chip" data-s="${s.id}" aria-pressed="${stage===s.id}">${s.c?`<span class="dot${s.k?' k':''}" style="background:${s.c}"></span>`:''}${s.n}</button>`).join('');
 }
 function render(){
   const nq=norm(q);
@@ -160,15 +212,15 @@ function render(){
   if(!list.length){$('list').innerHTML=`<p class="empty">${onlyFav?'Aucun jeu dans ta séance. Touche ★ sur un jeu pour l\'ajouter.':'Aucun jeu trouvé.'}</p>`;return}
   $('list').innerHTML=S.filter(s=>list.some(g=>g.s===s.id)).map(s=>{
     const gs=list.filter(g=>g.s===s.id);
-    const tips=T[s.id]&&!onlyFav&&!nq?`<div class="tips" style="border-left-color:${s.c}"><b>À retenir</b><ul>${T[s.id].map(t=>`<li>${t}</li>`).join('')}</ul></div>`:'';
-    return `<section><div class="stage"><span class="bar" style="background:${s.c}"></span><div><h2>${s.n}</h2><small>${s.sub}</small></div></div>${tips}${gs.map(g=>`<details class="card"><summary><h3>${g.n}</h3>${g.c?'<span class="tag">à confirmer</span>':''}<button class="star" data-f="${g.n}" aria-pressed="${fav.has(g.n)}" aria-label="Ajouter à ma séance">★</button></summary><dl class="body"><dt>Objectif</dt><dd>${g.o}</dd><dt>Déroulé</dt><dd>${g.d}</dd></dl></details>`).join('')}</section>`;
+    const tips=T[s.id]&&!onlyFav&&!nq?`<div class="tips" style="border-left-color:${s.c}"><b>À retenir</b><ul>${T[s.id].map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'';
+    return `<section><div class="stage"><span class="bar" style="background:${s.c}"></span><div><h2>${esc(s.n)}</h2><small>${esc(s.sub)}</small></div></div>${tips}${gs.map(g=>`<details class="card"><summary><h3>${esc(g.n)}</h3>${g.c?'<span class="tag">à confirmer</span>':''}<button class="star" data-f="${esc(g.n)}" aria-pressed="${fav.has(g.n)}" aria-label="Ajouter à ma séance">★</button></summary><dl class="body">${g.o?`<dt>Objectif</dt><dd>${esc(g.o)}</dd>`:''}${g.d?`<dt>Déroulé</dt><dd>${esc(g.d)}</dd>`:''}</dl></details>`).join('')}</section>`;
   }).join('');
 }
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;stage=b.dataset.s;chips();render();});
 $('q').addEventListener('input',e=>{q=e.target.value;render();});
 $('favBtn').addEventListener('click',()=>{onlyFav=!onlyFav;$('favBtn').setAttribute('aria-pressed',onlyFav);render();});
 $('list').addEventListener('click',e=>{const b=e.target.closest('.star');if(!b)return;e.preventDefault();const n=b.dataset.f;fav.has(n)?fav.delete(n):fav.add(n);save();render();});
-chips();render();
+chips();render();charger();
 }
 </script>
 </body>

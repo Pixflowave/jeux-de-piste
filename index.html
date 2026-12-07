@@ -79,7 +79,7 @@ footer{max-width:860px;margin:0 auto;padding:0 max(5vw,16px) 40px;color:var(--mu
 </style>
 <main id="list"><p class="empty">Chargement…</p></main>
 <footer>
-  <p>Contenu tiré de la fiche « idées de cours » des moniteurs. Les déroulés ont été complétés pour l'appli : ceux marqués « à confirmer » sont une interprétation et doivent être validés par un moniteur. Chaque école a ses variantes.</p>
+  <p>Contenu tiré de la fiche « idées de cours » des moniteurs. Les déroulés ont été complétés pour l'appli : ceux marqués « à valider » sont des propositions ou des interprétations, en attente de relecture par l'équipe. Chaque école a ses variantes.</p>
   <p id="etat"></p>
 </footer>
 
@@ -169,7 +169,7 @@ function csv(t){
     else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;r.push(f);rows.push(r);r=[];f=''}
     else f+=ch}
   if(f||r.length){r.push(f);rows.push(r)}
-  return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(x=>x)).slice(1);
+  return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(x=>x));
 }
 const etape=x=>{const k=norm(x);return (S.find(s=>norm(s.n)===k||s.id===k)||{id:'autres'}).id};
 async function lire(url){
@@ -183,9 +183,15 @@ async function charger(){
   if(!TABLEUR.jeux)return;
   try{
     const [j,a]=await Promise.all([lire(TABLEUR.jeux),TABLEUR.retenir?lire(TABLEUR.retenir).catch(e=>(console.warn('Onglet À retenir illisible :',e),null)):null]);
-    const g=j.filter(r=>r[1]).map(([s,n,o='',d='',c=''])=>({s:etape(s),n,o,d,c:/^(oui|x|vrai|true|1)$/i.test(c)}));
+    // Colonnes repérées par leur titre (ordre libre). « Validé » : sans « oui », le jeu est marqué « à valider ».
+    const tete=(j.shift()||[]).map(norm),col=(...ns)=>tete.findIndex(t=>ns.some(n=>t.startsWith(n)));
+    const ci={s:col('etape'),n:col('jeu','nom'),o:col('objectif'),d:col('deroule'),v:col('valide'),c:col('a confirmer','a valider')};
+    if(ci.s<0||ci.n<0)throw new Error('colonnes Étape ou Jeu introuvables');
+    const oui=x=>/^(oui|x|vrai|true|1|✓|✔)$/i.test(x||''),v=(r,k)=>ci[k]<0?'':(r[ci[k]]||'');
+    const g=j.filter(r=>v(r,'n')).map(r=>({s:etape(v(r,'s')),n:v(r,'n'),o:v(r,'o'),d:v(r,'d'),c:ci.v>=0?!oui(v(r,'v')):oui(v(r,'c'))}));
     if(!g.length)throw new Error('tableur vide');
     let t=T;
+    if(a)a.shift();
     if(a&&a.some(r=>r[1])){t={};a.filter(r=>r[1]).forEach(([s,x])=>{s=etape(s);(t[s]=t[s]||[]).push(x)})}
     G=g;T=t;
     const quand=new Date().toISOString();
@@ -213,7 +219,7 @@ function render(){
   $('list').innerHTML=S.filter(s=>list.some(g=>g.s===s.id)).map(s=>{
     const gs=list.filter(g=>g.s===s.id);
     const tips=T[s.id]&&!onlyFav&&!nq?`<div class="tips" style="border-left-color:${s.c}"><b>À retenir</b><ul>${T[s.id].map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'';
-    return `<section><div class="stage"><span class="bar" style="background:${s.c}"></span><div><h2>${esc(s.n)}</h2><small>${esc(s.sub)}</small></div></div>${tips}${gs.map(g=>`<details class="card"><summary><h3>${esc(g.n)}</h3>${g.c?'<span class="tag">à confirmer</span>':''}<button class="star" data-f="${esc(g.n)}" aria-pressed="${fav.has(g.n)}" aria-label="Ajouter à ma séance">★</button></summary><dl class="body">${g.o?`<dt>Objectif</dt><dd>${esc(g.o)}</dd>`:''}${g.d?`<dt>Déroulé</dt><dd>${esc(g.d)}</dd>`:''}</dl></details>`).join('')}</section>`;
+    return `<section><div class="stage"><span class="bar" style="background:${s.c}"></span><div><h2>${esc(s.n)}</h2><small>${esc(s.sub)}</small></div></div>${tips}${gs.map(g=>`<details class="card"><summary><h3>${esc(g.n)}</h3>${g.c?'<span class="tag">à valider</span>':''}<button class="star" data-f="${esc(g.n)}" aria-pressed="${fav.has(g.n)}" aria-label="Ajouter à ma séance">★</button></summary><dl class="body">${g.o?`<dt>Objectif</dt><dd>${esc(g.o)}</dd>`:''}${g.d?`<dt>Déroulé</dt><dd>${esc(g.d)}</dd>`:''}</dl></details>`).join('')}</section>`;
   }).join('');
 }
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;stage=b.dataset.s;chips();render();});
